@@ -60,6 +60,10 @@ export async function run() {
     );
     check(diag.message.includes("-999"), "Counterexample lost");
     check(
+      document.lineAt(diag.range.start.line).text.includes("-999"),
+      "Diagnostic must point to the failing SQL write",
+    );
+    check(
       api.published.get(uri.path + "|+SQL") > 0 &&
         api.published.get(uri.path + "|+HTTP") > 0 &&
         api.published.get(uri.path + "|Invariant Fail") > 0,
@@ -130,6 +134,22 @@ export async function run() {
     await session.customRequest("stepBack", { threadId: 1 });
     await wait(() => stops >= 3, "stepBack");
     check((await getFrame()).id === 1, "Reverse step failed");
+    const stepTo = async (request: string, line: number, token: string) => {
+      const before = stops;
+      await session.customRequest(request, { threadId: 1 });
+      await wait(() => stops > before, request + " to " + token);
+      const frame = await getFrame();
+      check(
+        frame.line === line &&
+          frame.name.includes(token) &&
+          document.lineAt(line - 1).text.includes(token),
+        "Unexpected replay frame after " + request + " to " + token,
+      );
+    };
+    await stepTo("continue", 6, "UPDATE accounts");
+    await stepTo("stepBack", 5, "/v1/charges");
+    await stepTo("next", 6, "UPDATE accounts");
+    console.log("Checkout replay stopped on the payment and failed SQL write");
     console.log("DAP launch, variables, forward and reverse passed");
   } finally {
     listener.dispose();

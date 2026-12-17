@@ -1,0 +1,72 @@
+name: Release notes
+run-name: TwinFork ${{ inputs.version }} · Release notes
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release version without v
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  notes:
+    name: Publish the download page
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: release
+      url: ${{ steps.verify.outputs.url }}
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # Cosign 3.1.5
+      - name: Verify the published release and the download links
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$VERSION" = "$(jq -r .version package.json)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" > release.json
+          jq -e --arg tag "v$VERSION" '.tag_name == $tag and (.draft or .prerelease | not)' release.json
+          gh release download "v$VERSION" --dir published
+          (
+            cd published
+            cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VERSION" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+            sha256sum --check --strict SHA256SUMS
+          )
+          for platform in linux-x64 linux-arm64 darwin-arm64 darwin-x64; do
+            for suffix in tar.gz vsix; do
+              file="TwinFork-$VERSION-$platform.$suffix"
+              grep -Fq "  $file" published/SHA256SUMS
+              url=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .browser_download_url' release.json)
+              grep -Fq "($url)" docs/changes.md
+            done
+          done
+          echo "url=$(jq -r .html_url release.json)" >> "$GITHUB_OUTPUT"
+      - name: Update only the description and compare the published text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$(jq -er .id release.json)"
+          jq -n --rawfile body docs/changes.md '{body: $body}' | gh api --method PATCH "$endpoint" --input - --silent
+          gh api "$endpoint" > updated.json
+          jq -e --slurpfile before release.json --rawfile notes docs/changes.md '
+            def normalize: gsub("\r"; "") | sub("\\s+$"; "");
+            def identity: [.id, .tag_name, .name, .draft, .prerelease, (.assets | map([.id, .digest]) | sort)];
+            (identity == ($before[0] | identity)) and ((.body | normalize) == ($notes | normalize))
+          ' updated.json

@@ -91,7 +91,13 @@ try {
   const data = JSON.parse(readFileSync(scenario, "utf8"));
   data.steps[3].sql = "UPDATE accounts SET balance = ? WHERE id=1";
   data.steps[3].params = [-999];
-  writeFileSync(scenario, JSON.stringify(data, null, 2));
+  // Keep the recorded line numbers aligned with the source shown in the debugger.
+  const lines = readFileSync(scenario, "utf8").split("\n");
+  const row = data.steps[3].line - 1;
+  if (JSON.parse(lines[row].trim().replace(/,$/, "")).kind !== "sql")
+    throw Error("The shop's SQL step must refer to its own source line");
+  lines[row] = "    " + JSON.stringify(data.steps[3]) + ",";
+  writeFileSync(scenario, lines.join("\n"));
   cli(["fork", "regression", "--worktree", "--offline"]);
   cli(["diff", "base", "regression"], 1);
   cli(["verify", "regression"], 1);

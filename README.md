@@ -5,21 +5,32 @@
 [![Release 0.1.0](https://img.shields.io/badge/release-0.1.0-006753)](https://github.com/uniqueopensource/TwinFork/releases/tag/v0.1.0)
 [![TwinFork CI](https://github.com/uniqueopensource/TwinFork/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/uniqueopensource/TwinFork/actions/workflows/ci.yml)
 [![VS Code](https://img.shields.io/badge/VS%20Code-uniqueoss.twinfork-0078d4)](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork)
+[![Open VSX](https://img.shields.io/badge/Open%20VSX-0.1.0-6c42bd)](https://open-vsx.org/extension/uniqueoss/twinfork)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-292c34)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.uniqueopensource%2Ftwinfork/versions/0.1.0)
 [![License MIT](https://img.shields.io/badge/license-MIT-006753)](LICENSE)
 
-[Setup guide](https://uniqueoss.com/docs/twinfork) · [Copy install commands](https://uniqueoss.com/#twinforkPackages) · [Watch the replay](https://uniqueoss.com/docs/twinfork#editor) · [Follow the Kafka walkthrough](https://uniqueoss.com/docs/twinfork#rollback)
+[Setup guide](https://uniqueoss.com/docs/twinfork) · [Copy install commands](https://uniqueoss.com/#twinforkPackages) · [Watch the checkout replay](#replay-a-checkout-in-vs-code) · [Follow the Kafka walkthrough](https://uniqueoss.com/docs/twinfork#rollback)
 
 **Reproduce a failing checkout, isolate the change and replay the shortest failing sequence.**
 
 TwinFork 0.1.0 runs local test environments and replays failing scenarios. Its Rust core serves a CLI, an MCP server, a VS Code extension and a Node-based GitHub Action. Use synthetic test data in a trusted development workspace. The project has no hosted service or required cloud account.
 
-![TwinFork checkout, Kafka offsets and PostgreSQL reset](assets/TwinFork.gif)
+## Replay a checkout in VS Code
 
-[Watch the VS Code replay and GitHub Action report](assets/TwinFork.mp4) · [Read how the broker test works](docs/replay.md)
+In the [shop example](examples/shop), a checkout tries to set an account balance to `-999`. SQLite rejects the write. TwinFork highlights line 6, then lets you step back to the payment request on line 5 and forward to the failed update.
+
+[![Screen recording of TwinFork in VS Code showing the SQL failure, the Problems panel and the debugger stepping between lines 6 and 5](assets/Checkout.gif)](https://raw.githubusercontent.com/uniqueopensource/TwinFork/main/assets/Checkout.mp4)
+
+[Watch the 30 second recording in full resolution](https://raw.githubusercontent.com/uniqueopensource/TwinFork/main/assets/Checkout.mp4) · [Explore the shop](examples/shop/twinfork.scenario.json) · [See the test](packages/vscode-twinfork/src/host.ts)
+
+The recording uses VS Code for the Web with a review exported by the CLI. The desktop extension runs the CLI directly. The [host test](scripts/host.mjs) introduces the invalid balance in a temporary copy of the shop.
 
 <details>
-<summary>View screenshots of the checkpoint, editor timeline and sample report</summary>
+<summary>See the Kafka rollback, checkpoints and GitHub Action report</summary>
+
+![TwinFork checkout, Kafka offsets and PostgreSQL reset](assets/TwinFork.gif)
+
+[Watch the replay and GitHub Action report](assets/TwinFork.mp4) · [Read how the broker test works](docs/replay.md)
 
 ![PostgreSQL, Redis, Stripe and Kafka state at the checkpoint](assets/Checkpoint.png)
 
@@ -38,7 +49,7 @@ brew tap uniqueopensource/twinfork https://github.com/uniqueopensource/homebrewt
 brew install uniqueopensource/twinfork/twinfork
 ```
 
-For VS Code, install [uniqueoss.twinfork](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, [GitHub Action](https://github.com/marketplace/actions/twinfork-behavioral-check), container image and MCP server.
+Install `uniqueoss.twinfork` from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) or [Open VSX](https://open-vsx.org/extension/uniqueoss/twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, [GitHub Action](https://github.com/marketplace/actions/twinfork-behavioral-check), container image and MCP server.
 
 ## Run the example
 

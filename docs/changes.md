@@ -1,16 +1,29 @@
-## TwinFork 0.1.0
+Reproduce a checkout failure locally, trace it to the SQL write in VS Code and step back to the payment request.
 
-Reproduce a payment outage in a local checkout. The demo starts with six inputs, isolates the request that failed, replays it and verifies the reset.
+[Watch the 30 second demo](https://github.com/uniqueopensource/TwinFork#replay-a-checkout-in-vs-code) · [Setup guide](https://uniqueoss.com/twinfork) · [All install commands](https://uniqueoss.com/packages/twinfork)
 
-- Check application queries against migrations and see the failing input in VS Code.
-- Compare two commits with `uniqueopensource/TwinFork@v0` in GitHub Actions.
-- Inspect a replay with the VS Code timeline or ask a local MCP client to inspect a branch.
-- Checkpoint local PostgreSQL, Redis and test service state. For a single Kafka or Redpanda broker, reconnect using the new topic and consumer group mapping after reset.
+### Downloads
 
-### Try the sample
+| Computer | Command line and sample shop | VS Code extension |
+| --- | --- | --- |
+| macOS · Apple silicon | [Download for Mac](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-darwin-arm64.tar.gz) | [Apple silicon VSIX](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-darwin-arm64.vsix) |
+| macOS · Intel | [Download for Mac](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-darwin-x64.tar.gz) | [Intel VSIX](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-darwin-x64.vsix) |
+| Linux · x64 | [Download for Linux](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-linux-x64.tar.gz) | [x64 VSIX](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-linux-x64.vsix) |
+| Linux · ARM64 | [Download for Linux](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-linux-arm64.tar.gz) | [ARM64 VSIX](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/TwinFork-0.1.0-linux-arm64.vsix) |
 
-Extract the archive for your OS and CPU. From its directory run `bash scripts/demo.sh`. The middle verification fails on purpose. The last verification should pass.
+Install directly from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) or [Open VSX](https://open-vsx.org/extension/uniqueoss/twinfork).
 
-Each target has a separate CLI archive and VSIX. Each attached file has a Cosign bundle. For a verified CLI installation, install Cosign and run `sh install.sh` from this release. The installer checks the certificate identity and signature on the matching archive before installing to `~/.local/bin`.
+### Try the shop
 
-Use synthetic data in trusted workspaces. Online checkpoints require coordinated writers. The proxy only accepts TwinFork test names. Static Linux workloads require a compatible dynamic QEMU user emulator. See the [service guide](https://github.com/uniqueopensource/TwinFork/blob/v0.1.0/docs/services.md) and [test notes](https://github.com/uniqueopensource/TwinFork/blob/v0.1.0/docs/verification.md).
+Extract the command line archive and run `bash scripts/demo.sh` from the extracted folder. The script simulates a payment outage, isolates the failing request, replays it and resets the shop. The middle check fails on purpose. The final check should pass.
+
+<details>
+<summary>Installation requirements and file verification</summary>
+
+Linux requires glibc 2.39 or newer and OpenSSL 3. On macOS, install OpenSSL 3 through Homebrew.
+
+For a verified CLI installation, install Cosign, download [install.sh](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/install.sh) and run `sh install.sh`. The installer verifies the matching archive before writing to `~/.local/bin`. Each file includes a separate signature bundle in the assets below. [View checksums](https://github.com/uniqueopensource/TwinFork/releases/download/v0.1.0/SHA256SUMS).
+
+</details>
+
+Use synthetic data in trusted workspaces. Coordinate writers before online checkpoints and reconnect to the restored Kafka or Redpanda mapping. The proxy accepts TwinFork test names only. [Service coverage](https://github.com/uniqueopensource/TwinFork/blob/v0.1.0/docs/services.md) · [Test results and limits](https://github.com/uniqueopensource/TwinFork/blob/main/docs/verification.md)

@@ -2,6 +2,12 @@
 
 Run the release workflow manually on main to cut the version in package.json. The workflow refuses to replace an existing tag at a different commit. Use a failed job rerun for unfinished jobs on a published release. For an npm retry, dispatch the release workflow from main and check **Publish only the existing signed npm package from main**. The job checks the release signature, name, version and four executable paths before publishing the original archive to `@uniqueoss/twinfork`. It leaves existing releases and tags unchanged.
 
+## Update the download page
+
+Edit [changes.md](changes.md) on main. Run **Release notes** from main and enter the existing package version, for example `0.1.0`. The job verifies the signed checksums, confirms the download links refer to the published assets and updates only the release description. The version tag, Marketplace listing and binaries stay in place.
+
+The **release** environment links to the GitHub release page. Registry jobs still use its secrets and approval rules, with deployment creation turned off so each registry attempt appears only in Actions. Existing deployments stay in the history.
+
 ## What the workflows do
 
 The CI workflow runs Rust compilation, formatting, Clippy, TypeScript, Vitest, an Action distribution check, protocol validation, CLI and database tests, both broker recovery suites, desktop and browser extension hosts, and a macos-latest APFS, Seatbelt and DYLD job. Separate editor jobs run desktop VS Code under Xvfb and browser VS Code under Playwright. Missing prerequisites fail the corresponding job.

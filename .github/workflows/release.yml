@@ -1,4 +1,5 @@
 name: TwinFork release
+run-name: ${{ inputs.npm && 'TwinFork · npm publication' || (github.ref_type == 'tag' && format('TwinFork {0}', github.ref_name)) || 'TwinFork · Prepare release' }}
 on:
   workflow_dispatch:
     inputs:
@@ -92,7 +93,10 @@ jobs:
   sign:
     runs-on: ubuntu-24.04
     needs: [verify, builds]
-    environment: release
+    name: Publish TwinFork ${{ github.ref_name }}
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
     permissions:
       id-token: write
       contents: write
@@ -153,7 +157,9 @@ jobs:
   crates:
     needs: sign
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
       id-token: write
@@ -182,7 +188,9 @@ jobs:
       (needs.sign.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.npm))
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
       id-token: write
@@ -235,7 +243,9 @@ jobs:
       matrix:
         store: [vsce, ovsx]
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -265,7 +275,9 @@ jobs:
   containers:
     needs: sign
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
       packages: write
@@ -324,7 +336,9 @@ jobs:
   dockerhub:
     needs: containers
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
       packages: read
@@ -357,7 +371,9 @@ jobs:
   mcp:
     needs: containers
     runs-on: ubuntu-24.04
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
       id-token: write
@@ -373,7 +389,9 @@ jobs:
   brew:
     runs-on: ubuntu-24.04
     needs: sign
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: read
     steps:
