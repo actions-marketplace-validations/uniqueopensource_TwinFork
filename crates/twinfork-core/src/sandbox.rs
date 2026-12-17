@@ -419,10 +419,19 @@ fn isolate(
         (version 1)
         (deny default)
         (allow process-exec process-fork sysctl-read)
+        (allow process-info* signal (target same-sandbox))
+        (allow file-read-metadata)
+        (allow file-read* file-write-data (literal "/dev/null"))
+        (allow file-read* (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom"))
+        (allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
+        (allow sysctl-write (sysctl-name "kern.grade_cputype"))
+        (allow file-read* file-map-executable
+            (subpath "/private/preboot/Cryptexes") (subpath "/private/var/db/dyld")
+            (subpath "/System/Volumes/Preboot") (subpath "/private/var/db/timezone"))
         (allow file-read* file-map-executable
             (subpath "/System") (subpath "/usr") (subpath "/bin")
             (subpath "/Library/Apple") (literal (param "SHIM")))
-        (allow file-read* (literal "/dev/null") (subpath (param "TFHOME")))
+        (allow file-read* (subpath (param "TFHOME")))
         (allow file-read* file-write* file-map-executable (subpath (param "WORK")))
         (deny network*)
     "#;
@@ -537,7 +546,7 @@ pub fn exec(e: &Engine, n: &str, argv: &[String], deterministic: bool) -> Result
         e.commit(&mut f, &s)?;
     }
     Ok(
-        json!({"ok":status.success(),"exit_code":status.code(),"stdout":out,"stderr":err,"committed":status.success(),"network_out":false}),
+        json!({"ok":status.success(),"exit_code":status.code(),"process_status":status.to_string(),"stdout":out,"stderr":err,"committed":status.success(),"network_out":false}),
     )
 }
 pub fn doctor(root: &Path) -> Result<Value> {
@@ -559,7 +568,9 @@ pub fn doctor(root: &Path) -> Result<Value> {
         .and_then(|mut c| Ok(c.output()?));
     let sandbox = match probe {
         Ok(o) if o.status.success() => json!({"available":true}),
-        Ok(o) => json!({"available":false,"error":String::from_utf8_lossy(&o.stderr)}),
+        Ok(o) => {
+            json!({"available":false,"status":o.status.to_string(),"error":String::from_utf8_lossy(&o.stderr)})
+        }
         Err(e) => json!({"available":false,"error":e.to_string()}),
     };
     Ok(

@@ -2,3 +2,10 @@
 !Dockerfile
 !images/
 !images/**
+!Cargo.lock
+!Cargo.toml
+!crates/
+!crates/**
+!examples/
+!examples/shop/
+!examples/shop/**

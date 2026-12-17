@@ -16,11 +16,12 @@ if (
   [
     npm.version,
     mcp.version,
-    mcp.packages[0].version,
+    mcp.packages[0].identifier.split(":").at(-1),
     json("packages/vscode-twinfork/package.json").version,
   ].some((v) => v !== version) ||
   npm.mcpName !== mcp.name ||
-  npm.name !== mcp.packages[0].identifier
+  npm.name !== "@uniqueoss/twinfork" ||
+  mcp.packages[0].identifier !== "ghcr.io/uniqueopensource/twinfork:" + version
 )
   throw Error("Distribution metadata mismatch");
 for (const platform of ["linux", "darwin"])

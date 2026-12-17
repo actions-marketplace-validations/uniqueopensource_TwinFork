@@ -1,0 +1,19 @@
+name: MCP container
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, .dockerignore, 'crates/**', 'examples/shop/**', 'scripts/checkimage.sh', '.github/workflows/catalog.yml']
+  pull_request:
+    paths: [Dockerfile, .dockerignore, 'crates/**', 'examples/shop/**', 'scripts/checkimage.sh', '.github/workflows/catalog.yml']
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t twinfork:catalog .
+      - run: bash scripts/checkimage.sh twinfork:catalog

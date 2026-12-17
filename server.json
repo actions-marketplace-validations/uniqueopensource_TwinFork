@@ -10,18 +10,9 @@
   "version": "0.1.0",
   "packages": [
     {
-      "registryType": "npm",
-      "identifier": "@uniqueoss/twinfork",
-      "version": "0.1.0",
-      "transport": {
-        "type": "stdio"
-      },
-      "packageArguments": [
-        {
-          "type": "positional",
-          "value": "mcp"
-        }
-      ]
+      "registryType": "oci",
+      "identifier": "ghcr.io/uniqueopensource/twinfork:0.1.0",
+      "transport": { "type": "stdio" }
     }
   ]
 }

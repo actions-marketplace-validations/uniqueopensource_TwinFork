@@ -3,12 +3,13 @@ on:
   push:
     branches: ['**']
   pull_request:
+  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
 jobs:
   engine:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       TWINFORK_BROKER_TMP: ${{ github.workspace }}/../twinfork-broker-tests
@@ -39,6 +40,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql postgresql-client redis-server redis-tools bubblewrap libssl-dev qemu-user
+          # Allow the distro sandbox launcher to create its own namespace on this disposable runner.
+          # Keep the host-wide namespace policy and all child restrictions intact.
+          if ! bwrap --unshare-user --disable-userns --ro-bind / / /usr/bin/true; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile twinforkbwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          fi
+          bwrap --unshare-user --disable-userns --ro-bind / / /usr/bin/true
           echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -n | tail -1)/bin" >> "$GITHUB_PATH"
           python -m pip install jsonschema confluent-kafka==2.16.2
           mkdir -p "$TWINFORK_BROKER_TMP"
@@ -98,5 +111,10 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked --workspace && cargo build --locked
-      - run: python3 tests/macos.py
+      - name: Verify file cloning, sandbox and determinism
+        run: |
+          if ! python3 tests/macos.py; then
+            /usr/bin/log show --last 1m --style compact --predicate 'eventMessage CONTAINS "deny" AND (eventMessage CONTAINS "true(" OR eventMessage CONTAINS "probe(" OR eventMessage CONTAINS "sandbox-exec(")' | tail -30
+            exit 1
+          fi
       - run: bash scripts/demo.sh
