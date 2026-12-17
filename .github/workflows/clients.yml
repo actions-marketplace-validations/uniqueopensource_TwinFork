@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['clients/**', '.claude-plugin/**', 'scripts/clients.py', 'scripts/jetbrains.sh', 'tests/JetBrains.java', 'tests/client.mjs', '.github/workflows/clients.yml']
+    paths: ['clients/**', '.claude-plugin/**', '.agents/plugins/**', 'scripts/clients.py', 'scripts/jetbrains.sh', 'tests/JetBrains.java', 'tests/client.mjs', 'tests/marketplaces.sh', '.github/workflows/clients.yml']
 permissions:
   contents: read
 concurrency:
@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           python -m pip install jsonschema
-          npm install --no-audit --ignore-scripts --no-fund --prefix "$PWD/tools" @anthropic-ai/mcpb@2.1.2 @anthropic-ai/claude-code@2.1.351 cline@3.0.77
+          npm install --no-audit --ignore-scripts --no-fund --prefix "$PWD/tools" @anthropic-ai/mcpb@2.1.2 @anthropic-ai/claude-code@2.1.351 @openai/codex@0.178.0 cline@3.0.77
           node tools/node_modules/@anthropic-ai/claude-code/install.cjs
           echo "$PWD/tools/node_modules/.bin" >> "$GITHUB_PATH"
           curl -fsSL --retry 3 https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.0-6289397793030144/linux-x64/cli_linux_x64.tar.gz -o agy.tgz
@@ -65,6 +65,8 @@ jobs:
           echo "AGENT_SCHEMAS=$PWD" >> "$GITHUB_ENV"
       - name: Validate the manifests and exercise the unpacked desktop bundle
         run: python3 scripts/clients.py
+      - name: Install from the UniqueOSS marketplaces in clean profiles
+        run: bash tests/marketplaces.sh
       - name: Check the actual Cline setup instructions in an empty home directory
         run: |
           export HOME="$(mktemp -d)"
