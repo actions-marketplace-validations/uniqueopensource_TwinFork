@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:twinfork:config:1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenario": {
+      "type": "string"
+    },
+    "detected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "migrations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "openapi": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "n_plus_one": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 1000
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "epoch_ms": {
+      "type": "integer"
+    },
+    "max_file_mb": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "rate_limit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "timeout_secs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

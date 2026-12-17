@@ -1,0 +1,14 @@
+[package]
+name = "twinforkshim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "TwinFork local test environments, deterministic traces and migration checks (twinforkshim)"
+
+[build-dependencies]
+cc = "1"
+
+[lib]
+name = "twinfork_shim"

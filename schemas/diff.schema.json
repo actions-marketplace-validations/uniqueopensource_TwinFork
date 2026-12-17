@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:twinfork:diff:1",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "head": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "base": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "counterexample": {}
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "baseline_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "counterexample": {}
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "before": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "at_ms": {
+            "type": "integer"
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sql",
+                  "http",
+                  "grpc",
+                  "migration",
+                  "seed",
+                  "assert",
+                  "set",
+                  "get",
+                  "enqueue",
+                  "dequeue",
+                  "write",
+                  "clock",
+                  "schedule",
+                  "advance",
+                  "random",
+                  "webhook",
+                  "compat",
+                  "model_break"
+                ]
+              },
+              "sql": {
+                "type": "string"
+              },
+              "params": {
+                "type": "array",
+                "items": {}
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parent": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "body": {},
+              "status": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "expect": {},
+              "host": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "output": {},
+          "plan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "input",
+          "index",
+          "at_ms",
+          "output"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "after": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "at_ms": {
+            "type": "integer"
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sql",
+                  "http",
+                  "grpc",
+                  "migration",
+                  "seed",
+                  "assert",
+                  "set",
+                  "get",
+                  "enqueue",
+                  "dequeue",
+                  "write",
+                  "clock",
+                  "schedule",
+                  "advance",
+                  "random",
+                  "webhook",
+                  "compat",
+                  "model_break"
+                ]
+              },
+              "sql": {
+                "type": "string"
+              },
+              "params": {
+                "type": "array",
+                "items": {}
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parent": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "body": {},
+              "status": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "expect": {},
+              "host": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "output": {},
+          "plan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "input",
+          "index",
+          "at_ms",
+          "output"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "bundle": {
+      "type": "string"
+    },
+    "schema": {
+      "type": "object"
+    },
+    "coverage": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "ok",
+    "head",
+    "base",
+    "files",
+    "changes",
+    "findings",
+    "baseline_findings",
+    "before",
+    "after",
+    "bundle",
+    "schema",
+    "coverage"
+  ],
+  "additionalProperties": false
+}

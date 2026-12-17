@@ -1,0 +1,102 @@
+name: TwinFork CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TWINFORK_BROKER_TMP: ${{ github.workspace }}/../twinfork-broker-tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+          cache: false
+      - name: Install test services
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client redis-server redis-tools bubblewrap libssl-dev qemu-user
+          echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -n | tail -1)/bin" >> "$GITHUB_PATH"
+          python -m pip install jsonschema confluent-kafka==2.16.2
+          mkdir -p "$TWINFORK_BROKER_TMP"
+          bash scripts/install-brokers.sh
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked && cargo build --locked
+      - run: npm ci --ignore-scripts
+      - run: npm run check && npm run build && npm test && npm run test:mcp
+      - run: node scripts/schemas.mjs && git diff --exit-code -- schemas crates/twinfork-mcp/tools.json packages/github-action/dist
+      - run: python tests/mcp_schema.py && python tests/protocol_extra.py
+      - name: CLI, isolation, PostgreSQL, Redis, BullMQ, SQS, TLS and MCP
+        run: timeout 240 python tests/acceptance.py
+      - name: Kafka segment and group offset recovery
+        run: timeout 240 python tests/brokers.py kafka
+      - name: Redpanda segment and group offset recovery
+        run: timeout 240 python tests/brokers.py redpanda
+      - run: bash scripts/demo.sh
+  editors:
+    name: VS Code ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [desktop, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libssl-dev libgtk-3-0t64 libnss3 libasound2t64
+          cargo build --workspace --locked
+          npm ci --ignore-scripts
+          npm run build
+      - name: Desktop extension host
+        if: matrix.host == 'desktop'
+        run: timeout --kill-after=15s 300 xvfb-run -a npm run host-test
+      - name: Browser extension host
+        if: matrix.host == 'web'
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          timeout 240 npm run host-test:web
+  macos:
+    name: Native APFS, Seatbelt and DYLD
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked --workspace && cargo build --locked
+      - run: python3 tests/macos.py
+      - run: bash scripts/demo.sh

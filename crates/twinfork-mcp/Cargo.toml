@@ -1,0 +1,22 @@
+[package]
+name = "twinforkmcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "TwinFork local test environments, deterministic traces and migration checks (twinforkmcp)"
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+tiny_http.workspace = true
+twinforkcore.workspace = true
+time = { version = "0.3", features = ["formatting"] }
+
+openssl = "0.10"
+base64 = "0.22"
+url = "2"
+
+[lib]
+name = "twinfork_mcp"

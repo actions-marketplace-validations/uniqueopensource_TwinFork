@@ -1,0 +1,238 @@
+{
+  "name": "twinfork",
+  "displayName": "TwinFork",
+  "description": "Inspect local forks, compare behavior and step backward through deterministic traces.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "uniqueoss",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Testing",
+    "Debuggers"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Open exported TwinFork reviews in the browser."
+    }
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:.twinfork/config.toml",
+    "onDebug:twinfork",
+    "workspaceContains:twinfork.review.json"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "twinfork.init",
+        "title": "Initialize workspace",
+        "category": "TwinFork",
+        "icon": "$(add)"
+      },
+      {
+        "command": "twinfork.up",
+        "title": "Start base",
+        "category": "TwinFork",
+        "icon": "$(play)"
+      },
+      {
+        "command": "twinfork.refresh",
+        "title": "Refresh",
+        "category": "TwinFork",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "twinfork.fork",
+        "title": "Create fork",
+        "category": "TwinFork",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "twinfork.reset",
+        "title": "Reset fork",
+        "category": "TwinFork",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "twinfork.discard",
+        "title": "Delete fork",
+        "category": "TwinFork",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "twinfork.verify",
+        "title": "Verify fork",
+        "category": "TwinFork",
+        "icon": "$(check)"
+      },
+      {
+        "command": "twinfork.diff",
+        "title": "Compare with parent",
+        "category": "TwinFork",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "twinfork.replay",
+        "title": "Replay bundle",
+        "category": "TwinFork",
+        "icon": "$(play)"
+      },
+      {
+        "command": "twinfork.debug",
+        "title": "Debug replay",
+        "category": "TwinFork",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "twinfork.down",
+        "title": "Stop listeners",
+        "category": "TwinFork",
+        "icon": "$(debug-stop)"
+      }
+    ],
+    "configuration": {
+      "title": "TwinFork",
+      "properties": {
+        "twinfork.binary": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute CLI path. Defaults to the bundled Linux executable when included, otherwise twinfork on PATH."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "twinfork",
+          "title": "TwinFork",
+          "icon": "media/icon.png"
+        }
+      ]
+    },
+    "views": {
+      "twinfork": [
+        {
+          "id": "twinfork.forks",
+          "name": "Environments"
+        },
+        {
+          "id": "twinfork.bundles",
+          "name": "Replay bundles"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "twinfork.forks",
+        "contents": "[Initialize workspace](command:twinfork.init)\n[Start base](command:twinfork.up)"
+      },
+      {
+        "view": "twinfork.bundles",
+        "contents": "Verify a fork to save a trace."
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "twinfork.fork",
+          "when": "view == twinfork.forks",
+          "group": "navigation@0"
+        },
+        {
+          "command": "twinfork.up",
+          "when": "view == twinfork.forks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "twinfork.refresh",
+          "when": "view == twinfork.forks",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "twinfork.fork",
+          "when": "view == twinfork.forks && viewItem =~ /^(fork|base)$/",
+          "group": "inline@0"
+        },
+        {
+          "command": "twinfork.verify",
+          "when": "view == twinfork.forks && viewItem =~ /^(fork|base)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "twinfork.diff",
+          "when": "view == twinfork.forks && viewItem == fork",
+          "group": "inline@2"
+        },
+        {
+          "command": "twinfork.reset",
+          "when": "view == twinfork.forks && viewItem =~ /^(fork|base)$/",
+          "group": "inline@3"
+        },
+        {
+          "command": "twinfork.discard",
+          "when": "view == twinfork.forks && viewItem == fork",
+          "group": "inline@4"
+        },
+        {
+          "command": "twinfork.replay",
+          "when": "view == twinfork.bundles && viewItem == trace",
+          "group": "inline@5"
+        },
+        {
+          "command": "twinfork.debug",
+          "when": "view == twinfork.bundles && viewItem == trace",
+          "group": "inline@6"
+        }
+      ]
+    },
+    "debuggers": [
+      {
+        "type": "twinfork",
+        "label": "TwinFork replay",
+        "languages": [
+          "json",
+          "sql",
+          "typescript",
+          "python"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "bundle"
+            ],
+            "properties": {
+              "bundle": {
+                "type": "string",
+                "description": "Path to a replay file"
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "twinfork",
+            "request": "launch",
+            "name": "Replay TwinFork",
+            "bundle": "${workspaceFolder}/.twinfork/bundles/base.twin"
+          }
+        ]
+      }
+    ]
+  },
+  "browser": "./dist/browser.js",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uniqueopensource/TwinFork.git"
+  }
+}

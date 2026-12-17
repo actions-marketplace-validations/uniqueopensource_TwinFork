@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.uniqueopensource/twinfork",
+  "title": "TwinFork",
+  "description": "Branch and replay local test data, verify migrations and compare behavior.",
+  "repository": {
+    "url": "https://github.com/uniqueopensource/TwinFork",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@uniqueoss/twinfork",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:twinfork:scenario:1",
+  "type": "object",
+  "properties": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "sql",
+              "http",
+              "grpc",
+              "migration",
+              "seed",
+              "assert",
+              "set",
+              "get",
+              "enqueue",
+              "dequeue",
+              "write",
+              "clock",
+              "schedule",
+              "advance",
+              "random",
+              "webhook",
+              "compat",
+              "model_break"
+            ]
+          },
+          "sql": {
+            "type": "string"
+          },
+          "params": {
+            "type": "array",
+            "items": {}
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "body": {},
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expect": {},
+          "host": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "setup": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "sql",
+              "http",
+              "grpc",
+              "migration",
+              "seed",
+              "assert",
+              "set",
+              "get",
+              "enqueue",
+              "dequeue",
+              "write",
+              "clock",
+              "schedule",
+              "advance",
+              "random",
+              "webhook",
+              "compat",
+              "model_break"
+            ]
+          },
+          "sql": {
+            "type": "string"
+          },
+          "params": {
+            "type": "array",
+            "items": {}
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "body": {},
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expect": {},
+          "host": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "sql",
+              "http",
+              "grpc",
+              "migration",
+              "seed",
+              "assert",
+              "set",
+              "get",
+              "enqueue",
+              "dequeue",
+              "write",
+              "clock",
+              "schedule",
+              "advance",
+              "random",
+              "webhook",
+              "compat",
+              "model_break"
+            ]
+          },
+          "sql": {
+            "type": "string"
+          },
+          "params": {
+            "type": "array",
+            "items": {}
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "body": {},
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "expect": {},
+          "host": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "routes": {
+      "type": "object"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

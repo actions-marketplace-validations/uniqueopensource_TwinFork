@@ -1,0 +1,38 @@
+{
+  "name": "@uniqueoss/twinfork",
+  "version": "0.1.0",
+  "description": "Run TwinFork test environments and the local TwinFork MCP server.",
+  "license": "MIT",
+  "mcpName": "io.github.uniqueopensource/twinfork",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uniqueopensource/TwinFork.git",
+    "directory": "npm"
+  },
+  "bin": {
+    "twinfork": "bin/cli.cjs",
+    "twinforkmcp": "bin/mcp.cjs"
+  },
+  "files": [
+    "bin",
+    "native",
+    "README.md",
+    "LICENSE",
+    "assets"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "linux",
+    "darwin"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

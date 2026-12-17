@@ -1,0 +1,36 @@
+name: TwinFork behavioral check
+description: Compare two Git trees in isolated local fixtures and verify prior queries against new migrations.
+author: UniqueOSS
+branding:
+  icon: git-branch
+  color: blue
+inputs:
+  base-ref:
+    description: Git commit or ref to compare against. Defaults to the pull request base SHA or HEAD~1.
+    required: false
+  fail-on-n-plus-one:
+    description: Treat repeated query patterns as blocking
+    default: 'true'
+  fail-on-schema-break:
+    description: Block incompatible old queries
+    default: 'true'
+  fail-on-new-egress:
+    description: Block new HTTP or gRPC destinations
+    default: 'true'
+  upload-replay-bundle:
+    description: Upload synthetic scenario bundles when checks fail
+    default: 'true'
+  github-token:
+    description: Token for posting to the current pull request
+    default: ${{ github.token }}
+  binary:
+    description: Optional trusted absolute path to an installed TwinFork CLI
+    required: false
+outputs:
+  findings:
+    description: Number of unique findings
+  blocked:
+    description: Whether a policy blocked this change
+runs:
+  using: node24
+  main: packages/github-action/dist/index.js

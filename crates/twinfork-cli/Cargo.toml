@@ -1,0 +1,19 @@
+[package]
+name = "twinforkcli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "TwinFork local test environments, deterministic traces and migration checks (twinforkcli)"
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+twinforkcore.workspace = true
+twinforkmcp.workspace = true
+clap = { version = "4", features = ["derive"] }
+
+[[bin]]
+name = "twinfork"
+path = "src/main.rs"

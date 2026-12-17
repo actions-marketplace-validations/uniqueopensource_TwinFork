@@ -1,2 +1,99 @@
+<img src="assets/twinfork-logo.webp" width="148" alt="TwinFork">
+
 # TwinFork
-Branch local test data, replay failures and inspect the exact request that broke checkout. Rust CLI, VS Code extension, GitHub Action and MCP server.
+
+**Reproduce a failing checkout, isolate the change and replay the shortest failing sequence.**
+
+TwinFork 0.1.0 runs local test environments and replays failing scenarios. Its Rust core serves a CLI, an MCP server, a VS Code extension and a Node-based GitHub Action. Use synthetic test data in a trusted development workspace. The project has no hosted service or required cloud account.
+
+## Run the example
+
+On x86-64 Linux or an x86-64 WSL2 distribution with glibc 2.39 or newer and OpenSSL 3, extract the release and run the script from the extracted directory.
+
+```bash
+./twinfork --version
+bash scripts/demo.sh
+```
+
+The script copies the shop example to a temporary folder and prints its path. It creates a branch, verifies the existing queries, simulates a payment API outage, shrinks a six-step failure to one request, replays it, then resets the branch. The red result in the middle is intentional. The final verification should pass. No public APIs or native databases are needed.
+
+For a source build, use a current stable Rust toolchain, a C compiler, OpenSSL development libraries and Git. SQLite is compiled into the executable. Build before running the example.
+
+```bash
+cargo build --release --locked --workspace
+bash scripts/demo.sh
+export PATH="$PWD/target/release:$PATH"
+```
+
+The prebuilt executable is for Linux. On Windows, use a Linux workspace inside WSL2. macOS source paths are experimental. See [platform and test notes](docs/verification.md) before using them.
+
+## Try a change
+
+Work in a disposable copy of the sample project. The following commands expect `twinfork` on PATH.
+
+```bash
+cp -r examples/shop /tmp/twinfork-shop
+cd /tmp/twinfork-shop
+twinfork init
+twinfork up --offline
+printf '%s\n' 'ALTER TABLE accounts RENAME COLUMN balance TO amount;' > migrations/002.sql
+twinfork fork candidate --worktree --offline
+twinfork diff base candidate --json
+twinfork verify candidate --base base
+```
+
+The old query asks for `balance`. The new migration renamed that column. Verification points to the previous query and includes the failing input. A compatible rollout adds the new column, migrates readers and writers, backfills existing records and removes the old column only after consumers have switched.
+
+A regular fork shares the parent's immutable data. Use `--worktree` to snapshot your current edits or `--ref` to inspect a Git commit. Changing your checkout after creating a branch does not change the branch.
+
+## Command guide
+
+| Command | Effect |
+| --- | --- |
+| `init` | Discover project markers and create a local config. Existing config is preserved. |
+| `up [name]` | Create base once or start the selected environment. Default HTTP listeners use an OS-assigned loopback port. |
+| `fork review --from base --ephemeral` | Share the current parent snapshot, with an independent branch pointer and listener. |
+| `ls`, `status [name]` | Show checkpoints, service URLs, file counts, logical deltas and queue offsets. |
+| `live-broker base kafka --port 9092 --topic orders --group billing` | Register running loopback topics and consumer groups for online checkpoints. |
+| `broker review kafka`, `broker review redpanda` | Allocate a local data directory or locate its current generation. |
+| `up --https`, `client base -- PROGRAM` | Start a local TLS listener and launch a trusted host client with a scoped CA and lease. |
+| `record base`, `record base --finish` | Capture, validate and export a scrubbed local traffic bundle. |
+| `review --json` | Export reports and matching traces to stdout for a browser workspace. |
+| `checkpoint review before` | Store a named recovery point. |
+| `exec review -- /bin/sh -c 'echo ok > result.txt'` | Run in a disposable checkout. Only successful, validated changes are committed. |
+| `exec review --deterministic -- /bin/date +%s` | Enable the optional fixture clock and RNG shim for this process. |
+| `run review [--commit]` | Execute a fixture. Persist successful logical state only with the flag. |
+| `diff base review` | Compare observed behavior and source trees. Writes a report and a head replay. |
+| `verify review [--base base]` | Apply migrations, run scenarios, check constraints and test previous query compatibility. |
+| `inject review --fail-http api.stripe.com:502` | Save a fault profile. Run `inject review` to clear it. |
+| `replay file.twin`, `shrink file.twin` | Compare a fresh run against recorded output or minimize its first reproducible failure. |
+| `reset review --checkpoint before` | Restore the selected snapshot. The default is `initial`. |
+| `merge review` | Fast-forward an unchanged embedded parent. Your host checkout is never overwritten. |
+| `discard review`, `gc [--ephemeral]` | Remove a pointer or reclaim unreachable embedded objects. Base is protected. |
+| `taint review` | Mark the branch as exposed to untrusted context. Reset preserves this flag. |
+| `openapi spec.json` | Compile routes, validation rules and response examples from OpenAPI JSON or YAML. |
+| `guard registry.json package-name` | Check an offline package approval and age snapshot. |
+| `doctor` | Test clone and execution support and report service tools and host settings. |
+| `mcp`, `mcp --http 8090` | Start JSON-RPC over stdio or authenticated loopback HTTP. |
+| `down [name]`, `down --native` | Stop local listeners or also shut down this project's private database services. |
+
+Use `--json` for machine-readable output, `--verbose` for complete pretty-printed data, `--quiet` to suppress normal output, and `-C PATH` to select a project. MCP reserves stdout for protocol messages. The CLI returns 0 on success, 1 for findings or unmatched replays and 2 for usage or engine errors. A matching replay of a known failure returns 0 and includes the original findings. Run and verification report missing coverage when no fixture or migration was found.
+
+## Integrations
+
+- [Project configuration and scenarios](docs/config.md) cover migrations, faults, local HTTP fixtures, SQL, queues and synthetic webhooks.
+- [Local service guide](docs/services.md) covers per-process CA trust, recordings, webhooks, fixture seeding and logical request schedules.
+- [Queue recovery](docs/queues.md) explains single-node Kafka and Redpanda, local SQS and BullMQ rollback.
+- [Architecture and limits](docs/architecture.md) explain the snapshot store, native services, sandbox and replay model.
+- [MCP and editor setup](docs/integrations.md) includes stdio configuration, HTTP headers, tools, inspection and CI examples.
+- [Validation results](docs/verification.md) distinguish passing tests from unsupported and untested behavior.
+- [Contributing](CONTRIBUTING.md) explains builds, test commands and release packaging.
+
+## Scope of this release
+
+Use synthetic workloads. With `live-broker`, TwinFork creates new topics and consumer groups on a running private broker. Reconnect using the mapping from `status --json` after reset. Raw volume recovery requires a stopped broker. The test proxy accepts seven reserved TLS names. Provider operations, static Linux execution requirements and remaining platform checks are described in [validation results](docs/verification.md). Review [the release checklist](docs/release.md) before shipping.
+
+## License
+
+[MIT](LICENSE). The bundled Action includes third-party license notices in its distribution directory.
+

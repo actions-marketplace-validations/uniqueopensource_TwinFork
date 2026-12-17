@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {"kind":"sql","sql":"SELECT * FROM accounts WHERE id = ?", "params":[1],"line":3},
+    {"kind":"http","method":"GET","host":"api.stripe.com","path":"/v1/customers/cus_01","status":200,"line":4,"parent":1},
+    {"kind":"http","method":"POST","host":"api.stripe.com","path":"/v1/charges","key":"order-8","body":{"amount":125},"status":200,"line":5,"parent":2},
+    {"kind":"sql","sql":"UPDATE accounts SET balance = balance - ? WHERE id = 1","params":[125],"line":6,"parent":3},
+    {"kind":"enqueue","key":"orders","body":{"order":8,"amount":125},"line":7,"parent":4},
+    {"kind":"webhook","line":8,"parent":3}
+  ],
+  "checks":[
+    {"kind":"assert","sql":"SELECT id,balance FROM accounts WHERE balance < 0","line":11}
+  ]
+}
