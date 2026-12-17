@@ -18,6 +18,17 @@ TwinFork 0.1.0 runs local test environments and replays failing scenarios. Its R
 
 [Watch the VS Code replay and GitHub Action report](assets/TwinFork.mp4) · [Read how the broker test works](docs/replay.md)
 
+<details>
+<summary>View screenshots of the checkpoint, editor timeline and sample report</summary>
+
+![PostgreSQL, Redis, Stripe and Kafka state at the checkpoint](assets/Checkpoint.png)
+
+![Recorded events and the failed SQL constraint in VS Code](assets/Replay.png)
+
+![Behavioral Diff from the local GitHub Action run](assets/Report.png)
+
+</details>
+
 ## Install
 
 [Download a signed archive](https://github.com/uniqueopensource/TwinFork/releases/tag/v0.1.0) for Linux or macOS on x64 or ARM64. Each archive includes the shop and its demo script. To install the CLI and sample project using [Homebrew](https://github.com/uniqueopensource/homebrewtwinfork), run the following commands.
@@ -27,7 +38,7 @@ brew tap uniqueopensource/twinfork https://github.com/uniqueopensource/homebrewt
 brew install uniqueopensource/twinfork/twinfork
 ```
 
-For VS Code, install [uniqueoss.twinfork](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, GitHub Action, container image and MCP server.
+For VS Code, install [uniqueoss.twinfork](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, [GitHub Action](https://github.com/marketplace/actions/twinfork-behavioral-check), container image and MCP server.
 
 ## Run the example
 
