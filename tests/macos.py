@@ -16,12 +16,15 @@ with tempfile.TemporaryDirectory() as tmp:
         assert result.returncode == code, (result.stdout, result.stderr)
         return json.loads(result.stdout)
 
-    assert tf("doctor")["materialization"] == "clonefile"
-    assert tf("doctor")["sandbox"]["available"]
+    health = tf("doctor")
+    assert health["materialization"] == "clonefile", health
+    assert health["sandbox"]["available"], health["sandbox"]
     (root / "src").mkdir()
     (root / "src/probe.c").write_text("""
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
+#include <netinet/in.h>
 #include <time.h>
 #include <unistd.h>
 #include <sys/socket.h>
@@ -30,7 +33,17 @@ int main(void) {
   struct timespec t;
   struct timeval tv;
   if(clock_gettime(CLOCK_REALTIME,&t)||gettimeofday(&tv,NULL)) return 1;
-  if(socket(AF_INET,SOCK_STREAM,0)>=0 || getenv("HOME")==NULL) return 2;
+  if(getenv("HOME")==NULL) return 2;
+  int fd = socket(AF_INET,SOCK_STREAM,0);
+  if(fd>=0) {
+    struct sockaddr_in dst = {0};
+    dst.sin_family=AF_INET;
+    dst.sin_port=htons(12345);
+    dst.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    if(connect(fd,(struct sockaddr *)&dst,sizeof(dst))==0) return 3;
+  }
+  if(errno!=EPERM && errno!=EACCES) { perror("Seatbelt network denial"); return 4; }
+  if(fd>=0) close(fd);
   printf("%lld %lld %u\\n",(long long)t.tv_sec,(long long)tv.tv_sec,arc4random());
   return 0;
 }""")
@@ -39,7 +52,9 @@ int main(void) {
     tf("up", "--offline")
 
     def probe():
-        return tf("exec", "base", "--deterministic", "--", "./src/probe")["stdout"]
+        data = tf("exec", "base", "--deterministic", "--", "./src/probe")
+        assert data["ok"], data
+        return data["stdout"]
 
     sample = probe()
     assert sample.startswith("1700000000 1700000000 "), sample

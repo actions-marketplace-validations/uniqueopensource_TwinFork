@@ -415,7 +415,23 @@ fn isolate(
     let mut cmd = Command::new("/usr/bin/sandbox-exec");
     let home = shim.with_extension("home");
     fs::create_dir(&home)?;
-    cmd.env_clear().current_dir(work).args(["-D",&format!("WORK={}",work.canonicalize()?.display()),"-D",&format!("TFHOME={}",home.canonicalize()?.display()),"-D",&format!("SHIM={}",shim.canonicalize()?.display()),"-p",r#"(version 1)(deny default)(allow process-exec process-fork sysctl-read)(allow file-read* (subpath "/System") (subpath "/usr") (subpath "/bin") (subpath "/Library/Apple") (literal "/dev/null") (literal (param "SHIM")) (subpath (param "TFHOME")))(allow file-read* file-write* (subpath (param "WORK")))(deny network*)"#]);
+    let profile = r#"
+        (version 1)
+        (deny default)
+        (allow process-exec process-fork sysctl-read)
+        (allow file-read* file-map-executable
+            (subpath "/System") (subpath "/usr") (subpath "/bin")
+            (subpath "/Library/Apple") (literal (param "SHIM")))
+        (allow file-read* (literal "/dev/null") (subpath (param "TFHOME")))
+        (allow file-read* file-write* file-map-executable (subpath (param "WORK")))
+        (deny network*)
+    "#;
+    cmd.env_clear().current_dir(work);
+    for (name, path) in [("WORK", work), ("TFHOME", home.as_path()), ("SHIM", shim)] {
+        cmd.arg("-D")
+            .arg(format!("{name}={}", path.canonicalize()?.display()));
+    }
+    cmd.args(["-p", profile]);
     if deterministic {
         // sandbox-exec is a protected platform executable. Pass DYLD settings to
         // the child through env's argv after Seatbelt has installed the profile.
@@ -539,7 +555,7 @@ pub fn doctor(root: &Path) -> Result<Value> {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
-    let probe = isolate(tmp.path(), &a, &["/bin/true".to_string()], &[], false)
+    let probe = isolate(tmp.path(), &a, &["/usr/bin/true".to_string()], &[], false)
         .and_then(|mut c| Ok(c.output()?));
     let sandbox = match probe {
         Ok(o) if o.status.success() => json!({"available":true}),
