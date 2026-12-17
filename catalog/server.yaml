@@ -1,0 +1,16 @@
+name: twinfork
+image: mcp/twinfork
+type: server
+meta:
+  category: devops
+  tags:
+    - devops
+    - testing
+    - databases
+about:
+  title: TwinFork
+  description: Branch local test data, check migrations and replay a failing checkout using synthetic fixtures.
+  icon: https://raw.githubusercontent.com/uniqueopensource/TwinFork/048ed9e7fa3721b93d5d910949e2a394bf8c10e8/packages/vscode-twinfork/media/icon.png
+source:
+  project: https://github.com/uniqueopensource/TwinFork
+  commit: 048ed9e7fa3721b93d5d910949e2a394bf8c10e8

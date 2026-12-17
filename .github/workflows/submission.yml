@@ -1,0 +1,40 @@
+name: Docker MCP catalog verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['catalog/server.yaml', '.github/workflows/submission.yml']
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: docker/mcp-registry
+          ref: 7acac061940d9b3d6bbfc7dd26b1e9c2ee17b15c
+          path: registry
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: registry/go.sum
+      - uses: go-task/setup-task@v1
+        with:
+          version: '3.45.4'
+      - name: Validate the exact Docker submission
+        working-directory: registry
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p servers/twinfork
+          cp ../catalog/server.yaml servers/twinfork/
+          task validate -- --name twinfork
+      - name: Build the pinned source and discover the tools
+        working-directory: registry
+        run: task build -- --tools twinfork
