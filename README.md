@@ -113,6 +113,12 @@ A regular fork shares the parent's immutable data. Use `--worktree` to snapshot 
 
 Use `--json` for machine-readable output, `--verbose` for complete pretty-printed data, `--quiet` to suppress normal output, and `-C PATH` to select a project. MCP reserves stdout for protocol messages. The CLI returns 0 on success, 1 for findings or unmatched replays and 2 for usage or engine errors. A matching replay of a known failure returns 0 and includes the original findings. Run and verification report missing coverage when no fixture or migration was found.
 
+## TwinFork on Glama
+
+[![TwinFork MCP server on Glama](https://glama.ai/mcp/servers/uniqueopensource/TwinFork/badges/score.svg)](https://glama.ai/mcp/servers/uniqueopensource/TwinFork)
+
+Browse the [server listing and quality report](https://glama.ai/mcp/servers/uniqueopensource/TwinFork). To explore the tools, start the [disposable shop](https://uniqueoss.com/docs/twinfork#mcp) and ask your MCP client to inspect `base` with `inspect_twin_state`. [MCP Inspector](https://glama.ai/mcp/inspector) also supports testing a compatible server connection.
+
 ## Integrations
 
 - [Project configuration and scenarios](docs/config.md) cover migrations, faults, local HTTP fixtures, SQL, queues and synthetic webhooks.
