@@ -1,0 +1,365 @@
+name: TwinFork release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create the version tag once and start its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          fi
+          gh workflow run release.yml --ref "$tag"
+  verify:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+  builds:
+    if: startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: linux-x64 }
+          - { runner: ubuntu-24.04-arm, target: linux-arm64 }
+          - { runner: macos-latest, target: darwin-arm64 }
+          - { runner: macos-15-intel, target: darwin-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Require a matching stable tag
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(cargo metadata --format-version 1 --no-deps --locked | jq -r '.packages[].version' | sort -u)" = "$version"
+      - run: cargo test --workspace --locked
+      - name: Package and verify native artifacts
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          test "$(node -p 'process.platform + "-" + process.arch')" = "$TARGET"
+          bash scripts/package.sh
+          bash scripts/demo.sh
+          stem="TwinFork-${GITHUB_REF_NAME#v}-$TARGET"
+          test -s "artifacts/$stem.tar.gz"
+          test -s "artifacts/$stem.vsix"
+          tar -xzf "artifacts/$stem.tar.gz" -C "$RUNNER_TEMP"
+          test "$("$RUNNER_TEMP/$stem/twinfork" --version)" = "twinfork ${GITHUB_REF_NAME#v}"
+          unzip -p "artifacts/$stem.vsix" extension/bin/twinfork | cmp - "$RUNNER_TEMP/$stem/twinfork"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.target }}
+          path: |
+            artifacts/*.tar.gz
+            artifacts/*.vsix
+          if-no-files-found: error
+  sign:
+    runs-on: ubuntu-24.04
+    needs: [verify, builds]
+    environment: release
+    permissions:
+      id-token: write
+      contents: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binaries-*
+          merge-multiple: true
+          path: artifacts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # Cosign 3.1.5
+      - name: Prepare installer, source, tap and checksums
+        run: |
+          node scripts/assemble.mjs
+          cp install.sh artifacts/
+          cp server.json artifacts/
+          npm pack ./npm --pack-destination artifacts
+          python3 scripts/formula.py artifacts > artifacts/twinfork.rb
+          git archive --format=zip --prefix=TwinFork/ HEAD -o "artifacts/TwinFork-${GITHUB_REF_NAME#v}-source.zip"
+          cd artifacts
+          sha256sum *.tar.gz *.vsix *.tgz *.rb *.zip install.sh server.json > SHA256SUMS
+      - uses: actions/attest@v4
+        with:
+          subject-path: artifacts/*
+          create-storage-record: false
+      - name: Sign and verify each file
+        run: |
+          for f in artifacts/*; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            cosign verify-blob --bundle "$f.sigstore.json" --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: artifacts/
+          if-no-files-found: error
+      - name: Publish signed release and advance the v0 Action tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::Release already exists. Use a failed job rerun to avoid replacing published files."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --latest --title "TwinFork ${GITHUB_REF_NAME#v}" --notes-file docs/changes.md
+          tag=${GITHUB_REF_NAME%%.*}
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=false
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          fi
+  crates:
+    needs: sign
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - id: cargo
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish dependency layers
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.cargo.outputs.token }}
+        run: |
+          for crate in twinforkshim twinforkcore twinforkmcp twinforkcli; do
+            if curl -fsSL --retry 2 "https://crates.io/api/v1/crates/$crate/${GITHUB_REF_NAME#v}" >/dev/null; then
+              echo "::error::Existing crate version for $crate requires owner verification"
+              exit 1
+            fi
+            cargo publish --locked -p "$crate"
+          done
+  npm:
+    needs: sign
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+          path: artifacts
+      - name: npm trusted publishing
+        run: |
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          npm publish artifacts/*.tgz --access public --provenance
+
+  editors:
+    needs: sign
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [vsce, ovsx]
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+          path: artifacts
+      - run: npm ci --ignore-scripts && (cd artifacts && sha256sum -c SHA256SUMS)
+      - name: VS Code Marketplace
+        if: matrix.store == 'vsce'
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          test -n "$VSCE_PAT" || { echo "::error::Configure VSCE_PAT for uniqueoss"; exit 1; }
+          npx --no-install vsce publish --packagePath artifacts/*.vsix
+      - name: Open VSX
+        if: matrix.store == 'ovsx'
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          test -n "$OVSX_PAT" || { echo "::error::Configure OVSX_PAT for uniqueoss"; exit 1; }
+          for file in artifacts/*.vsix; do npx --no-install ovsx publish "$file"; done
+  containers:
+    needs: sign
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      GHCR: ghcr.io/uniqueopensource/twinfork
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+          path: artifacts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: (cd artifacts && sha256sum -c SHA256SUMS) && node scripts/assemble.mjs
+      - name: Check both Linux executables and the local MCP transport
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          file images/amd64/twinfork | grep x86-64
+          file images/arm64/twinfork | grep aarch64
+          docker build --build-arg DISTRIBUTION=release -t twinfork:local .
+          bash scripts/checkimage.sh twinfork:local
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        id: images
+        with:
+          context: .
+          build-args: DISTRIBUTION=release
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.GHCR }}:${{ env.VERSION }}
+            ${{ env.GHCR }}:${{ github.ref_name }}
+          annotations: |
+            index,manifest:io.modelcontextprotocol.server.name=io.github.uniqueopensource/twinfork
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # Cosign 3.1.5
+      - name: Sign and verify immutable GHCR digest
+        env:
+          DIGEST: ${{ steps.images.outputs.digest }}
+        run: |
+          cosign sign --yes "$GHCR@$DIGEST"
+          cosign verify --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$GHCR@$DIGEST"
+          echo "Published \`$GHCR@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+    outputs:
+      digest: ${{ steps.images.outputs.digest }}
+  dockerhub:
+    needs: containers
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      HUB: ${{ vars.DOCKERHUB_NAMESPACE }}/twinfork
+      SOURCE: ghcr.io/uniqueopensource/twinfork@${{ needs.containers.outputs.digest }}
+    steps:
+      - name: Check Docker Hub publisher
+        run: |
+          test "$HUB" != /twinfork || { echo "::error::Configure DOCKERHUB_NAMESPACE"; exit 1; }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # Cosign 3.1.5
+      - name: Copy both architectures and verify the destination signature
+        run: |
+          docker buildx imagetools create -t "$HUB:$GITHUB_REF_NAME" -t "$HUB:${GITHUB_REF_NAME#v}" "$SOURCE"
+          digest=$(docker buildx imagetools inspect "$HUB:$GITHUB_REF_NAME" --format '{{json .Manifest}}' | jq -er '.digest')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          cosign sign --yes "$HUB@$digest"
+          cosign verify --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$HUB@$digest"
+  mcp:
+    needs: containers
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # Cosign 3.1.5
+      - name: Publish the public OCI server using GitHub OIDC
+        run: |
+          docker buildx imagetools inspect "$(jq -r '.packages[0].identifier' server.json)"
+          bash scripts/mcp-publish.sh
+  brew:
+    runs-on: ubuntu-24.04
+    needs: sign
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+          path: artifacts
+      - uses: actions/checkout@v4
+        with:
+          repository: uniqueopensource/homebrewtwinfork
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Bump Homebrew formula
+        run: |
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          install -Dm644 artifacts/twinfork.rb tap/Formula/twinfork.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/twinfork.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "Update TwinFork to $GITHUB_REF_NAME"
+            git push
+          fi

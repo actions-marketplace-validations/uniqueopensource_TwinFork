@@ -421,6 +421,7 @@ fn isolate(
         (allow process-exec process-fork sysctl-read)
         (allow process-info* signal (target same-sandbox))
         (allow file-read-metadata)
+        (allow file-read-data (literal "/"))
         (allow file-read* file-write-data (literal "/dev/null"))
         (allow file-read* (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom"))
         (allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))

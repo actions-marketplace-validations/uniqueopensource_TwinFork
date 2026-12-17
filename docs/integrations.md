@@ -104,8 +104,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Place a trusted copy of this project in .ci/twinfork before this step.
-      - uses: ./.ci/twinfork
+      - uses: uniqueopensource/TwinFork@v0
         with:
           fail-on-n-plus-one: 'true'
           fail-on-schema-break: 'true'

@@ -6,9 +6,18 @@
 
 TwinFork 0.1.0 runs local test environments and replays failing scenarios. Its Rust core serves a CLI, an MCP server, a VS Code extension and a Node-based GitHub Action. Use synthetic test data in a trusted development workspace. The project has no hosted service or required cloud account.
 
+## Install
+
+[Download a release](https://github.com/uniqueopensource/TwinFork/releases) or use the [Homebrew tap](https://github.com/uniqueopensource/homebrewtwinfork).
+
+```sh
+brew tap uniqueopensource/twinfork https://github.com/uniqueopensource/homebrewtwinfork.git
+brew install uniqueopensource/twinfork/twinfork
+```
+
 ## Run the example
 
-On x86-64 Linux or an x86-64 WSL2 distribution with glibc 2.39 or newer and OpenSSL 3, extract the release and run the script from the extracted directory.
+Extract the matching CLI archive and run the demo in the extracted directory. Linux builds require glibc 2.39 or newer and OpenSSL 3. On macOS, install Homebrew OpenSSL 3.
 
 ```bash
 ./twinfork --version
@@ -25,7 +34,7 @@ bash scripts/demo.sh
 export PATH="$PWD/target/release:$PATH"
 ```
 
-The prebuilt executable is for Linux. On Windows, use a Linux workspace inside WSL2. macOS source paths are experimental. See [platform and test notes](docs/verification.md) before using them.
+On Windows, use a Linux workspace inside WSL2. See [platform and test notes](docs/verification.md) before using them.
 
 ## Try a change
 
