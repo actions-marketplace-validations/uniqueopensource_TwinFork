@@ -51,6 +51,8 @@ brew install uniqueopensource/twinfork/twinfork
 
 Install `uniqueoss.twinfork` from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) or [Open VSX](https://open-vsx.org/extension/uniqueoss/twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, [GitHub Action](https://github.com/marketplace/actions/twinfork-behavioral-check), container image and MCP server.
 
+For Cline, follow the [local MCP setup](llms-install.md). It registers the sample shop in a private directory and uses the signed CLI archive for your platform.
+
 ## Run the example
 
 Extract the matching CLI archive and run the demo in the extracted directory. Linux builds require glibc 2.39 or newer and OpenSSL 3. On macOS, install Homebrew OpenSSL 3.
