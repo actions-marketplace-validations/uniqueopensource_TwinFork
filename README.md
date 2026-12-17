@@ -6,6 +6,10 @@
 
 TwinFork 0.1.0 runs local test environments and replays failing scenarios. Its Rust core serves a CLI, an MCP server, a VS Code extension and a Node-based GitHub Action. Use synthetic test data in a trusted development workspace. The project has no hosted service or required cloud account.
 
+![TwinFork checkout, Kafka offsets and PostgreSQL reset](assets/TwinFork.gif)
+
+[Watch the VS Code replay and GitHub Action report](assets/TwinFork.mp4) · [Read how the broker test works](docs/replay.md)
+
 ## Install
 
 [Download a release](https://github.com/uniqueopensource/TwinFork/releases) or use the [Homebrew tap](https://github.com/uniqueopensource/homebrewtwinfork).
