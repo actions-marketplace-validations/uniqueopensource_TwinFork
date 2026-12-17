@@ -23,11 +23,11 @@ These checks used synthetic fixtures on an isolated Debian host and on GitHub Ac
 
 The automated listener test checks startup and health for 20 independent embedded forks. Database and broker startup are measured separately from this check.
 
-## Outstanding release requirements
+## Published builds and operating limits
 
-- Check the APFS, Seatbelt and DYLD job on the release commit. Native arm64, WSL, Cursor and Windsurf were not run locally.
+- The [release run](https://github.com/uniqueopensource/TwinFork/actions/runs/49953009448) passed native APFS, Seatbelt, DYLD, both VS Code hosts and all four native builds. Signing and publication of the [GitHub assets](https://github.com/uniqueopensource/TwinFork/releases/tag/v0.1.0), GHCR image and MCP entry succeeded. Some independent registry jobs failed. The [public VS Code extension](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) was published separately. WSL, Cursor and Windsurf remain unverified.
 - Coordinate external writers at application boundaries. Online mode publishes new physical names. Multi-node clusters, automatic Compose startup and distributed live transactions remain outside the tested model.
 - Use direct loopback URLs or reserved TwinFork test names for synthetic traffic. The process does not intercept third-party TLS sessions. API coverage is limited to the operations in the service guide. Free-form data requires human review.
 - General thread scheduling and arbitrary network I/O are not virtualized. The package guard uses a supplied offline approval snapshot. The sandbox has no independent security audit.
 - Verify the operator’s external OAuth client and issuer separately. The local authority is for synthetic tests only. The local tests do not cover every feature of the MCP conformance reference server.
-- The [Homebrew tap install](https://github.com/uniqueopensource/homebrewtwinfork/actions/runs/49950803310) and [container build and MCP handshake](https://github.com/uniqueopensource/TwinFork/actions/runs/49951609786) passed. Check registry availability separately from the native release and verify each signature before installation.
+- The [Homebrew tap install](https://github.com/uniqueopensource/homebrewtwinfork/actions/runs/49992371600) and [container build and MCP handshake](https://github.com/uniqueopensource/TwinFork/actions/runs/49953009448/job/153976622117) passed. Check registry availability separately from the native release and verify each signature before installation.

@@ -2,7 +2,7 @@
 
 ## VS Code, Cursor and Windsurf
 
-Use a trusted folder. In the editor, choose **Extensions → Install from VSIX** and select the package for the workspace host. The supplied Linux x64 package includes the CLI. On Windows use a remote WSL2 window whose extension host runs in Linux. Alternatively, build the extension from source with `npm run vsix` and set the machine setting `twinfork.binary` to a trusted, absolute CLI path.
+Use a trusted folder. Install [TwinFork from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) or choose **Extensions → Install from VSIX** and select a [release package](https://github.com/uniqueopensource/TwinFork/releases/tag/v0.1.0) for the workspace host. Each Linux and macOS package includes its native CLI. [Follow the recorded checkout example](https://uniqueoss.com/docs/twinfork#editor). On Windows use a remote WSL2 window whose extension host runs in Linux. Alternatively, build the extension from source with `npm run vsix` and set the machine setting `twinfork.binary` to a trusted, absolute CLI path.
 
 1. Open the shop example. Choose **TwinFork → Start base** from the command palette.
 2. Edit the scenario or add a migration. Choose **Create fork → Current workspace** to include these changes.
@@ -88,7 +88,7 @@ Protocol references include [the July 2026 specification](https://modelcontextpr
 
 ## GitHub Action
 
-The root action.yml runs the compiled Node 20 entry point. The distribution bundle is checked into this source package. No marketplace listing or hosted repository is required to test it locally. When adopting it in a separate repository, check out a trusted copy into a dedicated action directory. Pin third-party code to a reviewed revision.
+The root action.yml runs the compiled Node 24 entry point. The distribution bundle is checked into this source package. No marketplace listing or hosted repository is required to test it locally. The example uses the v0 tag. For reproducible builds, pin your workflow to a reviewed commit.
 
 ```yaml
 name: Compare fixtures

@@ -1,6 +1,6 @@
 # Shipping TwinFork 0.1.0
 
-Run the release workflow manually on main to cut the version in package.json. The workflow refuses to replace an existing tag at a different commit. Dispatch on the existing tag for a retry.
+Run the release workflow manually on main to cut the version in package.json. The workflow refuses to replace an existing tag at a different commit. Use a failed job rerun for unfinished jobs on a published release. For an npm retry, dispatch the release workflow from main and check **Publish only the existing signed npm package from main**. The job checks the release signature, name, version and four executable paths before publishing the original archive to `@uniqueoss/twinfork`. It leaves existing releases and tags unchanged.
 
 ## What the workflows do
 
