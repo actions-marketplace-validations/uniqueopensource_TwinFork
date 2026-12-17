@@ -1,6 +1,11 @@
 name: TwinFork release
 on:
   workflow_dispatch:
+    inputs:
+      npm:
+        type: boolean
+        description: Publish only the existing signed npm package from main
+        default: false
   push:
     tags: ['v*.*.*']
 permissions:
@@ -10,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tag:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.npm
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -34,10 +39,10 @@ jobs:
           fi
           gh workflow run release.yml --ref "$tag"
   verify:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !inputs.npm
     uses: ./.github/workflows/ci.yml
   builds:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !inputs.npm
     strategy:
       fail-fast: false
       matrix:
@@ -172,6 +177,10 @@ jobs:
           done
   npm:
     needs: sign
+    if: >-
+      !cancelled() &&
+      (needs.sign.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.npm))
     runs-on: ubuntu-24.04
     environment: release
     permissions:
@@ -184,14 +193,40 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Identify the package for this release
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "FILENAME=uniqueoss-twinfork-$version.tgz" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
+        if: ${{ !inputs.npm }}
         with:
           name: signed
           path: artifacts
-      - name: npm trusted publishing
+      - name: Fetch the original release package and signature for a retry
+        if: inputs.npm
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          (cd artifacts && sha256sum -c SHA256SUMS)
-          npm publish artifacts/*.tgz --access public --provenance
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir artifacts \
+            --pattern "$FILENAME" --pattern "$FILENAME.sigstore.json"
+      - name: Verify the signed package and its four native binaries
+        run: |
+          package="./artifacts/$FILENAME"
+          test -s "$package"
+          cosign verify-blob --bundle "$package.sigstore.json" \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$package"
+          tar -xOf "$package" package/package.json | jq -e --arg version "$VERSION" \
+            '.name == "@uniqueoss/twinfork" and .version == $version and .repository.url == "git+https://github.com/uniqueopensource/TwinFork.git"'
+          for target in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            tar -tzf "$package" "package/native/$target/twinfork"
+          done
+          npm publish "$package" --dry-run --ignore-scripts --access public --provenance=false
+      - name: npm trusted publishing
+        run: npm publish "./artifacts/$FILENAME" --ignore-scripts --access public --provenance
 
   editors:
     needs: sign
