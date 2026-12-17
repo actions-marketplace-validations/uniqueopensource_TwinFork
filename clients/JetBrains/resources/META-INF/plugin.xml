@@ -1,0 +1,20 @@
+<idea-plugin>
+  <id>com.uniqueoss.twinfork</id>
+  <name>TwinFork</name>
+  <version>0.1.0</version>
+  <vendor url="https://uniqueoss.com">UniqueOSS</vendor>
+  <description><![CDATA[
+    Run TwinFork in the current trusted project. Create a disposable branch, compare it to the base,
+    check SQL invariants or replay a captured checkout from the Tools menu. Results stay in the IDE.
+    Requires a local TwinFork CLI on Linux or macOS and an initialized project.
+    <a href="https://uniqueoss.com/twinfork">Installation and sample project</a>
+  ]]></description>
+  <idea-version since-build="243"/>
+  <depends>com.intellij.modules.platform</depends>
+  <actions>
+    <action id="com.uniqueoss.twinfork.run" class="com.uniqueoss.twinfork.TwinForkAction"
+            text="TwinFork..." description="Inspect, branch, verify or replay a test environment">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

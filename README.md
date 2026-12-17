@@ -51,6 +51,8 @@ brew install uniqueopensource/twinfork/twinfork
 
 Install `uniqueoss.twinfork` from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.twinfork) or [Open VSX](https://open-vsx.org/extension/uniqueoss/twinfork). The [package selector](https://uniqueoss.com/#twinforkPackages) also covers the Node.js archive, [GitHub Action](https://github.com/marketplace/actions/twinfork-behavioral-check), container image and MCP server.
 
+See [client downloads and setup](clients) for Claude Desktop, Claude Code, Cursor, Antigravity, ChatGPT, Codex and JetBrains IDEs.
+
 For Cline, follow the [local MCP setup](llms-install.md). It registers the sample shop in a private directory and uses the signed CLI archive for your platform.
 
 ## Run the example

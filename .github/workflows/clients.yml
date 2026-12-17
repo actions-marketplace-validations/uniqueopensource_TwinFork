@@ -1,0 +1,146 @@
+name: TwinFork clients
+run-name: TwinFork 0.1.0 · Client packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['clients/**', '.claude-plugin/**', 'scripts/clients.py', 'scripts/jetbrains.sh', 'tests/JetBrains.java', 'tests/client.mjs', '.github/workflows/clients.yml']
+permissions:
+  contents: read
+concurrency:
+  group: TwinForkClients
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Verify the original native distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(jq -r .version package.json)" = 0.1.0
+          cd "$RUNNER_TEMP"
+          name=uniqueoss-twinfork-0.1.0.tgz
+          gh release download v0.1.0 -R "$GITHUB_REPOSITORY" -p "$name" -p "$name.sigstore.json"
+          echo "12bd7193353cbab8b543a44e0e16dde139838d55799cb07e1fde4d00116a24d1  $name" | sha256sum -c -
+          cosign verify-blob --bundle "$name.sigstore.json" --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v0.1.0" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$name"
+          tar -xzf "$name" package/native
+          echo "TWINFORK_NATIVE=$RUNNER_TEMP/package/native" >> "$GITHUB_ENV"
+          echo "TWINFORK_CLI=$RUNNER_TEMP/package/native/linux-x64/twinfork" >> "$GITHUB_ENV"
+      - name: Compile the JetBrains plugin and test real replay commands
+        run: bash scripts/jetbrains.sh
+      - name: Install the official validators
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python -m pip install jsonschema
+          npm install --no-audit --ignore-scripts --no-fund --prefix "$PWD/tools" @anthropic-ai/mcpb@2.1.2 @anthropic-ai/claude-code@2.1.351 cline@3.0.77
+          node tools/node_modules/@anthropic-ai/claude-code/install.cjs
+          echo "$PWD/tools/node_modules/.bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.0-6289397793030144/linux-x64/cli_linux_x64.tar.gz -o agy.tgz
+          echo '213ec4765c6d34a570a65755ab67ffb3f64888be7481e2359873aaaa828a99bda23e8b982375a560d05026b52fa12a4750e791b129b78659a35a4fc0669ca843  agy.tgz' | sha512sum -c -
+          tar -xzf agy.tgz antigravity
+          mv antigravity tools/node_modules/.bin/agy
+          for kind in plugin mcp; do
+            curl -fsSL --retry 3 "https://agent-plugins.org/schemas/1.0.0/$kind.schema.json" -o "$kind.schema.json"
+          done
+          echo '6539175bfcdf43085855183e86da40ea94b166547a72b47ae9a0a390516d3acb  mcp.schema.json' | sha256sum -c -
+          echo '0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883  plugin.schema.json' | sha256sum -c -
+          echo "AGENT_SCHEMAS=$PWD" >> "$GITHUB_ENV"
+      - name: Validate the manifests and exercise the unpacked desktop bundle
+        run: python3 scripts/clients.py
+      - name: Check the actual Cline setup instructions in an empty home directory
+        run: |
+          export HOME="$(mktemp -d)"
+          export XDG_DATA_HOME="$HOME/.local/share" XDG_CONFIG_HOME="$HOME/.config"
+          awk '/^```bash/{on=1; next} /^```/{on=0} on' llms-install.md > "$HOME/install.sh"
+          bash "$HOME/install.sh"
+          node tests/client.mjs cline "$HOME/.cline/data/settings/cline_mcp_settings.json"
+      - name: Test the four Docker connections with the published server
+        run: |
+          docker pull "$(jq -r '.mcpServers.twinfork.args[-1]' clients/Agent/mcp.json)"
+          for config in clients/Agent/mcp.json clients/Claude/.mcp.json clients/Antigravity/mcp_config.json clients/Cursor/mcp.json; do
+            node tests/client.mjs docker "$config"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TwinForkClients
+          path: artifacts/clients/
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.repository == 'uniqueopensource/TwinFork' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: release
+      deployment: false
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TwinForkClients
+          path: clients
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Check for an existing release and refuse file replacement
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.1.0" --jq .sha)" = '048ed9e7fa3721b93d5d910949e2a394bf8c10e8'
+          gh release view v0.1.0 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > published
+          test "$(find clients -type f | wc -l)" = 6
+          count=0
+          for name in TwinFork.mcpb TwinFork{JetBrains,Antigravity,Agent,Claude,Cursor}.zip; do
+            test -s "clients/$name"
+            unzip -tq "clients/$name"
+            if grep -Fxq "$name" published; then count=$((count+1)); fi
+          done
+          if [[ "$count" == 6 ]] && grep -Fxq ClientChecksums.sigstore.json published && grep -Fxq ClientChecksums published; then
+            echo "Existing packages are unchanged."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            test "$count" = 0
+            if grep -Eq '^ClientChecksums(\.sigstore\.json)?$' published; then exit 1; fi
+          fi
+      - uses: actions/attest@v4
+        if: steps.check.outputs.exists != 'true'
+        with:
+          subject-path: clients/*
+          create-storage-record: false
+      - name: Sign the client checksums and attach six new files
+        if: steps.check.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd clients
+          sha256sum *.zip *.mcpb > ClientChecksums
+          cosign sign-blob --yes --bundle ClientChecksums.sigstore.json ClientChecksums
+          cosign verify-blob --bundle ClientChecksums.sigstore.json --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com ClientChecksums
+          gh release upload v0.1.0 -R "$GITHUB_REPOSITORY" *.zip *.mcpb ClientChecksums ClientChecksums.sigstore.json
+          mkdir verify && cd verify
+          gh release download v0.1.0 -R "$GITHUB_REPOSITORY" -p 'TwinFork*.zip' -p TwinFork.mcpb -p 'ClientChecksums*'
+          cmp ../ClientChecksums ClientChecksums
+          cmp ../ClientChecksums.sigstore.json ClientChecksums.sigstore.json
+          sha256sum -c --strict ClientChecksums

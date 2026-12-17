@@ -1,0 +1,16 @@
+{
+  "name": "twinfork",
+  "version": "0.1.0",
+  "displayName": "TwinFork",
+  "description": "Branch a local test shop, check database changes and replay failed checkouts.",
+  "author": {
+    "name": "UniqueOSS",
+    "url": "https://uniqueoss.com"
+  },
+  "logo": "./icon.png",
+  "suggestedPrompts": [
+    "Inspect the TwinFork base and report which test services are available.",
+    "Create a disposable cart fork and check its invariants.",
+    "Compare the checkout results from cart and base."
+  ]
+}

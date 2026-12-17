@@ -1,0 +1,14 @@
+2037be378980d3ba9333e97955f3b2cde392aa124d04ca73ce2eee6657199297 annotations.jar https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar
+4f5d6c1e8d730125133955e67ca104b51ab2665f7df7d31caa4ec9a30375fa7c core-ui.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/core-ui/243.28141.41/core-ui-243.28141.41.jar
+aa5678069d92bd88abec94b6c3254c77f31ef9e082d94c81b9669d3391dba8e2 core.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/core/243.28141.41/core-243.28141.41.jar
+ca0758c1295f00f96ea33f39200a49ed0597b6ad77d5db9272bf797c9ac72d32 editor.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/editor/243.28141.41/editor-243.28141.41.jar
+ed593046c0186b6b3758e7abda26bbde3520ff735a170bf4295ed085304e104a extensions.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/extensions/243.28141.41/extensions-243.28141.41.jar
+6ad66143fceb5d066f25317c11947bbe59faeaa819e1d0e2ff8b3c72a5b85945 ide-core.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/ide-core/243.28141.41/ide-core-243.28141.41.jar
+2899232c19774ac5456a6c7530033bfe0551a1b45966335dddd9c4a64ce4551e ide-impl.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/ide-impl/243.28141.41/ide-impl-243.28141.41.jar
+8df465b818da8c529e01554f680bd51cbb46d321fee9e368fc14358e32ca3365 ide.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/ide/243.28141.41/ide-243.28141.41.jar
+d6f91b7b0f306cca299fec74fb7c34e4874d6f5ec5b925a0b4de21901e119c3f kotlin.jar https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.0/kotlin-stdlib-2.1.0.jar
+02ad9cd3b33a01cc1fa2f76224dbf2c5381ffdf6d653b1a521d0bb34baafa894 project-model.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/project-model/243.28141.41/project-model-243.28141.41.jar
+60450a50baec51a97aaef28ed6120bd0cca378b3cd099f4878bfc11ca610565e util-base.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/util-base/243.28141.41/util-base-243.28141.41.jar
+8e1a38c7cf06aec389973c20156a42defa707b27249df151109b7f5e5d97772f util-rt.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/util-rt/243.28141.41/util-rt-243.28141.41.jar
+1b79fdd6e0d6a9ce068bfa0971fd51c96612af7c243fba3c0f86024284271e9e util-ui.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/util-ui/243.28141.41/util-ui-243.28141.41.jar
+5b556384dcc04b33804e49fcd78be61018b7327d2297a289dbe3b9842bf0d64f util.jar https://www.jetbrains.com/intellij-repository/releases/com/jetbrains/intellij/platform/util/243.28141.41/util-243.28141.41.jar

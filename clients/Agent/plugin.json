@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "twinfork",
+  "version": "0.1.0",
+  "description": "Branch a local test shop, check database changes and replay failed checkouts.",
+  "author": {
+    "name": "UniqueOSS",
+    "url": "https://uniqueoss.com"
+  },
+  "license": "MIT",
+  "homepage": "https://uniqueoss.com/twinfork",
+  "repository": "https://github.com/uniqueopensource/TwinFork",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "TwinFork",
+        "shortDescription": "Replay local checkout failures",
+        "longDescription": "Branch a local test shop, check database changes and replay failed checkouts.",
+        "developerName": "UniqueOSS",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://uniqueoss.com/twinfork",
+        "defaultPrompt": [
+          "Inspect the TwinFork base and report which test services are available.",
+          "Create a disposable cart fork and check its invariants.",
+          "Compare the checkout results from cart and base."
+        ],
+        "logo": "./icon.png",
+        "composerIcon": "./icon.png",
+        "brandColor": "#007C70"
+      }
+    }
+  }
+}

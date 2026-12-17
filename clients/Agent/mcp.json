@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "twinfork": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--network",
+        "none",
+        "ghcr.io/uniqueopensource/twinfork@sha256:79e0297f4cd8bec324ef74414448840da54f95dbd3feede2fd2f7e6e1c34e4b9"
+      ]
+    }
+  }
+}

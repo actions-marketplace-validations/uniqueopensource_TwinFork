@@ -1,0 +1,87 @@
+{
+  "manifest_version": "0.3",
+  "name": "twinfork",
+  "display_name": "TwinFork",
+  "version": "0.1.0",
+  "description": "Replay checkout failures using a local test shop or an initialized TwinFork folder.",
+  "author": {
+    "name": "UniqueOSS",
+    "url": "https://uniqueoss.com"
+  },
+  "homepage": "https://uniqueoss.com/twinfork",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uniqueopensource/TwinFork.git"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server.cjs"
+      ],
+      "env": {
+        "TWINFORK_PROJECT": "${user_config.project}"
+      }
+    }
+  },
+  "user_config": {
+    "project": {
+      "type": "directory",
+      "title": "Initialized project",
+      "required": false,
+      "description": "Optional. Leave empty for a disposable sample shop. Only select a trusted test folder with an existing base."
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "linux"
+    ]
+  },
+  "tools": [
+    {
+      "name": "fork_stack",
+      "description": "Create a shared snapshot of an existing fork."
+    },
+    {
+      "name": "discard_fork",
+      "description": "Discard a non-base branch."
+    },
+    {
+      "name": "run_in_twin",
+      "description": "Run a local scenario, or a kernel-isolated command if explicitly enabled."
+    },
+    {
+      "name": "behavioral_diff",
+      "description": "Compare observed behavior and query plans."
+    },
+    {
+      "name": "verify_invariants",
+      "description": "Evaluate assertions, SQL constraints and prior app queries."
+    },
+    {
+      "name": "check_schema_compat",
+      "description": "Check prior statements against the current migration chain."
+    },
+    {
+      "name": "rewind_and_replay",
+      "description": "Recompute a local bundle. Optionally reset its fork first."
+    },
+    {
+      "name": "inject_fault",
+      "description": "Replace active fault settings, or clear them with an empty object."
+    },
+    {
+      "name": "inspect_twin_state",
+      "description": "Read fork metadata and service status."
+    },
+    {
+      "name": "shrink",
+      "description": "Minimize a local failing scenario using ddmin."
+    }
+  ]
+}

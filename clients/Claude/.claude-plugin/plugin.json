@@ -1,0 +1,12 @@
+{
+  "name": "twinfork",
+  "version": "0.1.0",
+  "description": "Branch a local test shop, check database changes and replay failed checkouts.",
+  "author": {
+    "name": "UniqueOSS",
+    "url": "https://uniqueoss.com"
+  },
+  "license": "MIT",
+  "homepage": "https://uniqueoss.com/twinfork",
+  "repository": "https://github.com/uniqueopensource/TwinFork"
+}
